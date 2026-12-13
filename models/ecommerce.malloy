@@ -1,0 +1,1229 @@
+// Olist E-Commerce Marketplace Intelligence Platform
+
+// Step 1 & 2: Define sources and primary keys
+
+source: geolocation is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/geolocation.parquet'
+) extend {
+    primary_key: geolocation_zip_code_prefix
+}
+
+source: category_translation is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/category_translation.parquet'
+) extend {
+    primary_key: product_category_name
+}
+
+
+source: sellers is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/sellers.parquet'
+) extend {
+    primary_key: seller_id
+
+    join_one: geo is geolocation
+        on seller_zip_code_prefix =
+           geo.geolocation_zip_code_prefix
+
+    measure:
+        total_sellers is count()
+
+        total_seller_states is count(seller_state)
+
+        total_seller_cities is count(
+            concat(seller_state, '_', seller_city)
+        )
+
+        sellers_with_geolocation is count() {
+            where: geo.geolocation_lat is not null
+                and geo.geolocation_lng is not null
+        }
+
+        seller_geo_coverage_rate is
+            sellers_with_geolocation /
+            total_sellers * 100
+}
+
+source: customers is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/customers.parquet'
+) extend {
+    primary_key: customer_id
+
+    join_one: geo is geolocation
+        on customer_zip_code_prefix =
+           geo.geolocation_zip_code_prefix
+
+    measure:
+        total_customer_records is count()
+
+        unique_customers is count(customer_unique_id)
+
+        total_customer_states is count(customer_state)
+
+        total_customer_cities is count(
+            concat(customer_state, '_', customer_city)
+        )
+
+        customers_with_geolocation is count() {
+            where: geo.geolocation_lat is not null
+                and geo.geolocation_lng is not null
+        }
+
+        customer_geo_coverage_rate is
+            customers_with_geolocation /
+            total_customer_records * 100
+        view: customer_overview is {
+        aggregate:
+            total_customer_records
+            unique_customers
+            total_customer_states
+            total_customer_cities
+            customers_with_geolocation
+            customer_geo_coverage_rate
+    }
+
+    view: customer_geographic_distribution is {
+        group_by:
+            customer_state
+
+        aggregate:
+            total_customer_records
+            unique_customers
+            total_customer_cities
+            customer_geo_coverage_rate
+
+        order_by: unique_customers desc
+    }
+
+    view: customer_city_distribution is {
+        group_by:
+            customer_state
+            customer_city
+
+        aggregate:
+            total_customer_records
+            unique_customers
+
+        order_by: unique_customers desc
+    }
+}
+
+source: orders is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/orders.parquet'
+) extend {
+    primary_key: order_id
+
+    join_one: customer is customers
+        on customer_id = customer.customer_id
+
+    dimension:
+        purchase_year is
+            order_purchase_timestamp.year
+
+        purchase_month is
+            order_purchase_timestamp.month
+
+        is_delivered is
+            order_status = 'delivered'
+
+        is_canceled is
+            order_status = 'canceled'
+
+        delivery_days is
+            days(
+                order_purchase_timestamp
+                to order_delivered_customer_date
+            )
+
+        estimated_delivery_days is
+            days(
+                order_purchase_timestamp
+                to order_estimated_delivery_date
+            )
+
+        delivery_delay_days is
+            days(
+                order_estimated_delivery_date
+                to order_delivered_customer_date
+            )
+
+        is_late_delivery is
+            is_delivered
+            and order_delivered_customer_date.day >
+                order_estimated_delivery_date.day
+
+        delivery_performance is
+            pick 'Not Delivered'
+                when not is_delivered
+            pick 'Unknown'
+                when order_delivered_customer_date is null
+                or order_estimated_delivery_date is null
+            pick 'Late'
+                when is_late_delivery
+            else 'On Time'
+                approval_days is
+            days(
+                order_purchase_timestamp
+                to order_approved_at
+            )
+
+        processing_days is
+            days(
+                order_approved_at
+                to order_delivered_carrier_date
+            )
+
+        transit_days is
+            days(
+                order_delivered_carrier_date
+                to order_delivered_customer_date
+            )
+
+        is_delivery_eligible is
+            is_delivered
+            and order_delivered_customer_date is not null
+            and order_estimated_delivery_date is not null
+                is_valid_approval_time is
+            order_approved_at is not null
+            and order_purchase_timestamp is not null
+            and order_approved_at >= order_purchase_timestamp
+
+        is_valid_processing_time is
+            order_approved_at is not null
+            and order_delivered_carrier_date is not null
+            and order_delivered_carrier_date >= order_approved_at
+
+        is_valid_transit_time is
+            order_delivered_carrier_date is not null
+            and order_delivered_customer_date is not null
+            and order_delivered_customer_date >=
+                order_delivered_carrier_date
+    measure:
+        total_orders is count()
+
+        delivered_orders is count() {
+            where: is_delivered
+        }
+
+        canceled_orders is count() {
+            where: is_canceled
+        }
+
+        delivery_rate is
+            delivered_orders / total_orders * 100
+
+        cancellation_rate is
+            canceled_orders / total_orders * 100
+
+        unique_customers is
+            count(customer.customer_unique_id)
+
+        average_delivery_days is avg(delivery_days) {
+            where: is_delivered
+                and order_delivered_customer_date
+                    >= order_purchase_timestamp
+        }
+
+        average_estimated_delivery_days is
+            avg(estimated_delivery_days)
+
+        average_approval_days is avg(approval_days) {
+            where: is_valid_approval_time
+        }
+
+        average_processing_days is avg(processing_days) {
+            where: is_valid_processing_time
+        }
+
+        average_transit_days is avg(transit_days) {
+            where: is_valid_transit_time
+        }
+
+        late_orders is count() {
+            where: delivery_performance = 'Late'
+        }
+
+        on_time_orders is count() {
+            where: delivery_performance = 'On Time'
+        }
+
+        eligible_delivery_orders is count() {
+            where: is_delivery_eligible
+        }
+
+        late_delivery_rate is
+            late_orders / eligible_delivery_orders * 100
+
+        on_time_delivery_rate is
+            on_time_orders / eligible_delivery_orders * 100
+        view: logistics_overview is {
+        aggregate:
+            total_orders
+            delivered_orders
+            canceled_orders
+            delivery_rate
+            cancellation_rate
+            average_delivery_days
+            average_estimated_delivery_days
+            eligible_delivery_orders
+            late_orders
+            on_time_orders
+            late_delivery_rate
+            on_time_delivery_rate
+    }
+
+    view: monthly_delivery_performance is {
+        group_by:
+            purchase_year
+            purchase_month
+
+        aggregate:
+            total_orders
+            delivered_orders
+            canceled_orders
+            average_delivery_days
+            late_orders
+            late_delivery_rate
+            on_time_delivery_rate
+            cancellation_rate
+
+        order_by:
+            purchase_year asc
+            purchase_month asc
+    }
+
+    view: delivery_by_customer_state is {
+        group_by:
+            customer_state is customer.customer_state
+
+        aggregate:
+            total_orders
+            delivered_orders
+            average_delivery_days
+            late_orders
+            late_delivery_rate
+            on_time_delivery_rate
+
+        order_by: late_delivery_rate desc
+    }
+
+    view: order_status_distribution is {
+        group_by:
+            order_status
+
+        aggregate:
+            total_orders
+
+        order_by: total_orders desc
+    }
+
+    view: fulfillment_performance is {
+        group_by:
+            purchase_year
+            purchase_month
+
+        aggregate:
+            total_orders
+            average_approval_days
+            average_processing_days
+            average_transit_days
+            average_delivery_days
+
+        order_by:
+            purchase_year asc
+            purchase_month asc
+    }
+        view: monthly_customer_activity is {
+        where: is_delivered
+
+        group_by:
+            purchase_year
+            purchase_month
+
+        aggregate:
+            unique_customers
+            delivered_orders
+
+        order_by:
+            purchase_year asc
+            purchase_month asc
+    }
+
+    view: customer_purchase_behavior is {
+        where: is_delivered
+
+        group_by:
+            customer_unique_id is
+                customer.customer_unique_id
+
+        aggregate:
+            delivered_orders
+            average_delivery_days
+            late_orders
+
+        order_by: delivered_orders desc
+    }
+
+      view: customer_retention is {
+        where: is_delivered
+
+        group_by:
+            customer_unique_id is
+                customer.customer_unique_id
+
+        aggregate:
+            delivered_orders
+
+    } -> {
+        aggregate:
+            total_purchasing_customers is count()
+
+            repeat_customers is count() {
+                where: delivered_orders > 1
+            }
+
+            single_purchase_customers is count() {
+                where: delivered_orders = 1
+            }
+
+    } -> {
+        select:
+            total_purchasing_customers
+            repeat_customers
+            single_purchase_customers
+
+            repeat_customer_rate is
+                repeat_customers /
+                total_purchasing_customers * 100
+
+            single_purchase_rate is
+                single_purchase_customers /
+                total_purchasing_customers * 100
+    }
+
+
+
+}
+
+source: products is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/products.parquet'
+) extend {
+    primary_key: product_id
+
+    join_one: category is category_translation
+        on product_category_name =
+           category.product_category_name
+
+    dimension:
+        category_name is
+            category.product_category_name_english
+
+        product_volume_cm3 is
+            product_length_cm *
+            product_height_cm *
+            product_width_cm
+
+        product_weight_kg is
+            product_weight_g / 1000
+
+        weight_group is
+            pick 'Unknown'
+                when product_weight_g is null
+            pick 'Invalid or Zero'
+                when product_weight_g <= 0
+            pick 'Light'
+                when product_weight_g <= 500
+            pick 'Medium'
+                when product_weight_g <= 2000
+            pick 'Heavy'
+                when product_weight_g <= 10000
+            else 'Very Heavy'
+
+        has_product_photos is
+            product_photos_qty > 0
+
+        has_product_description is
+    product_description_length > 0
+
+        measure:
+        total_products is count()
+
+        total_categories is count(category_name) {
+            where: product_category_name != 'unknown'
+        }
+
+        average_product_weight_kg is
+            avg(product_weight_kg) {
+                where: product_weight_g > 0
+            }
+
+        average_product_volume_cm3 is
+            avg(product_volume_cm3) {
+                where: product_length_cm > 0
+                    and product_height_cm > 0
+                    and product_width_cm > 0
+            }
+
+        average_product_photos is
+            avg(product_photos_qty)
+
+        products_with_photos is count() {
+            where: has_product_photos
+        }
+
+        products_with_description is count() {
+            where: has_product_description
+        }
+
+        photo_coverage_rate is
+            products_with_photos / total_products * 100
+
+        description_coverage_rate is
+            products_with_description /
+            total_products * 100
+
+        products_with_valid_weight is count() {
+            where: product_weight_g > 0
+        }
+
+        weight_data_coverage_rate is
+            products_with_valid_weight /
+            total_products * 100
+
+        uncategorized_products is count() {
+            where: product_category_name = 'unknown'
+        }
+        view: product_overview is {
+        aggregate:
+            total_products
+            total_categories
+            average_product_weight_kg
+            average_product_volume_cm3
+            average_product_photos
+            products_with_photos
+            products_with_description
+            photo_coverage_rate
+            description_coverage_rate
+            products_with_valid_weight
+            weight_data_coverage_rate
+            uncategorized_products
+    }
+
+    view: category_portfolio is {
+        group_by:
+            category_name
+
+        aggregate:
+            total_products
+            average_product_weight_kg
+            average_product_volume_cm3
+            average_product_photos
+
+        order_by: total_products desc
+    }
+
+    view: product_information_quality is {
+        group_by:
+            category_name
+
+        aggregate:
+            total_products
+            products_with_photos
+            products_with_description
+            photo_coverage_rate
+            description_coverage_rate
+            weight_data_coverage_rate
+
+        order_by: photo_coverage_rate asc
+    }
+
+    view: product_weight_distribution is {
+        group_by:
+            weight_group
+
+        aggregate:
+            total_products
+            average_product_weight_kg
+            average_product_volume_cm3
+
+        order_by: total_products desc
+    }
+}
+
+source: order_items is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/order_items.parquet'
+) extend {
+    primary_key: order_item_key
+
+    join_one: order_info is orders
+        on order_id = order_info.order_id
+
+    join_one: product is products
+        on product_id = product.product_id
+
+    join_one: seller is sellers
+        on seller_id = seller.seller_id
+
+    dimension:
+        order_item_key is concat(
+            order_id, '_', order_item_id::string
+        )
+
+        category_name is
+            product.category.product_category_name_english
+
+        item_total_value is
+            price + freight_value
+
+        seller_state is
+            seller.seller_state
+
+        customer_state is
+            order_info.customer.customer_state
+
+        purchase_year is
+            order_info.purchase_year
+
+        purchase_month is
+            order_info.purchase_month
+
+        is_delivered is
+            order_info.is_delivered
+
+        is_late_delivery is
+            order_info.is_late_delivery
+
+        delivery_performance is
+            order_info.delivery_performance
+                freight_to_price_pct is
+            pick freight_value / price * 100
+                when price > 0
+            else null
+
+        is_same_state is
+            seller_state = customer_state
+
+        shipping_type is
+            pick 'Intrastate' when is_same_state
+            else 'Interstate'
+
+        delivery_days is
+            order_info.delivery_days
+
+        delivery_delay_days is
+            order_info.delivery_delay_days
+
+        is_delivery_eligible is
+            order_info.is_delivery_eligible
+        measure:
+        total_items is count()
+
+        total_product_value is sum(price)
+
+        total_freight_value is sum(freight_value)
+
+        total_order_value is sum(item_total_value)
+
+        delivered_items is count() {
+            where: is_delivered
+        }
+
+        delivered_gmv is sum(price) {
+            where: is_delivered
+        }
+
+        delivered_order_count is count(order_id) {
+            where: is_delivered
+        }
+
+        average_order_value is
+            delivered_gmv / delivered_order_count
+
+        average_item_price is avg(price) {
+            where: is_delivered
+        }
+
+        average_freight_value is avg(freight_value)
+
+        freight_cost_ratio is
+            total_freight_value /
+            total_product_value * 100
+
+        active_sellers is count(seller_id) {
+            where: is_delivered
+        }
+
+        products_sold is count(product_id) {
+            where: is_delivered
+        }
+        view: sales_overview is {
+        aggregate:
+            total_items
+            delivered_items
+            total_product_value
+            delivered_gmv
+            total_freight_value
+            total_order_value
+            delivered_order_count
+            average_order_value
+            average_item_price
+            active_sellers
+            products_sold
+    }
+
+        view: monthly_sales_performance is {
+        group_by:
+            purchase_year
+            purchase_month
+
+        aggregate:
+            delivered_gmv
+            delivered_order_count
+            delivered_items
+            average_order_value
+            active_sellers
+
+        order_by:
+            purchase_year asc
+            purchase_month asc
+    }
+
+    view: category_sales_performance is {
+        group_by:
+            category_name
+
+        aggregate:
+            delivered_gmv
+            delivered_order_count
+            delivered_items
+            average_order_value
+            average_item_price
+            active_sellers
+
+        order_by: delivered_gmv desc
+    }
+
+    view: sales_by_customer_state is {
+        group_by:
+            customer_state
+
+        aggregate:
+            delivered_gmv
+            delivered_order_count
+            delivered_items
+            average_order_value
+
+        order_by: delivered_gmv desc
+    }
+        view: seller_performance is {
+        group_by:
+            seller_id
+            seller_state
+
+        aggregate:
+            delivered_gmv
+            delivered_order_count
+            delivered_items
+            average_order_value
+            products_sold
+
+        order_by: delivered_gmv desc
+    }
+
+    view: top_sellers is {
+        where: is_delivered
+
+        group_by:
+            seller_id
+            seller_state
+
+        aggregate:
+            delivered_gmv
+            delivered_order_count
+            delivered_items
+            average_order_value
+
+        order_by: delivered_gmv desc
+        limit: 20
+    }
+
+    view: sales_by_seller_state is {
+        group_by:
+            seller_state
+
+        aggregate:
+            active_sellers
+            delivered_gmv
+            delivered_order_count
+            delivered_items
+            average_order_value
+
+        order_by: delivered_gmv desc
+    }
+
+    view: seller_category_performance is {
+        group_by:
+            seller_id
+            category_name
+
+        aggregate:
+            delivered_gmv
+            delivered_items
+            delivered_order_count
+
+        order_by: delivered_gmv desc
+    }
+
+    view: seller_shipping_performance is {
+        group_by:
+            seller_id
+            seller_state
+
+        aggregate:
+            total_product_value
+            total_freight_value
+            average_freight_value
+            freight_cost_ratio
+
+        order_by: total_freight_value desc
+    }
+
+        view: top_selling_products is {
+        where: is_delivered
+
+        group_by:
+            product_id
+            category_name
+
+        aggregate:
+            delivered_items
+            delivered_gmv
+            delivered_order_count
+            average_item_price
+
+        order_by: delivered_items desc
+
+        limit: 20
+    }
+
+    view: product_sales_performance is {
+        where: is_delivered
+
+        group_by:
+            product_id
+            category_name
+
+        aggregate:
+            delivered_gmv
+            delivered_items
+            delivered_order_count
+            average_item_price
+            total_freight_value
+            freight_cost_ratio
+
+        order_by: delivered_gmv desc
+    }
+
+}
+
+
+source: payments is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/payments.parquet'
+) extend {
+    primary_key: payment_key
+
+    join_one: order_info is orders
+        on order_id = order_info.order_id
+
+    dimension:
+        payment_key is concat(
+            order_id, '_', payment_sequential::string
+        )
+
+        is_credit_card is
+            payment_type = 'credit_card'
+
+        is_installment is
+            payment_installments > 1
+
+        payment_installment_group is
+            pick 'No Installment'
+                when payment_installments = 0
+            pick 'Single Payment'
+                when payment_installments = 1
+            pick '2-3 Installments'
+                when payment_installments <= 3
+            pick '4-6 Installments'
+                when payment_installments <= 6
+            else '7+ Installments'
+
+        customer_state is
+            order_info.customer.customer_state
+
+        purchase_year is
+            order_info.purchase_year
+
+        purchase_month is
+            order_info.purchase_month
+
+        is_delivered is
+            order_info.is_delivered
+
+        is_canceled is
+            order_info.is_canceled
+        measure:
+        total_payments is count()
+
+        total_payment_value is sum(payment_value)
+
+        paid_order_count is count(order_id)
+
+        average_payment_value is avg(payment_value)
+
+        average_payment_per_order is
+            total_payment_value / paid_order_count
+
+        credit_card_payments is count() {
+            where: is_credit_card
+        }
+
+        credit_card_payment_value is sum(payment_value) {
+            where: is_credit_card
+        }
+
+        credit_card_usage_rate is
+            credit_card_payments / total_payments * 100
+
+        credit_card_value_share is
+            credit_card_payment_value /
+            total_payment_value * 100
+
+        installment_payments is count() {
+            where: is_installment
+        }
+
+        installment_payment_rate is
+            installment_payments / total_payments * 100
+
+        average_credit_card_installments is
+            avg(payment_installments) {
+                where: is_credit_card
+            }
+
+        delivered_payment_value is sum(payment_value) {
+            where: is_delivered
+        }
+
+        canceled_payment_value is sum(payment_value) {
+            where: is_canceled
+        }
+        view: payment_overview is {
+        aggregate:
+            total_payments
+            total_payment_value
+            paid_order_count
+            average_payment_value
+            average_payment_per_order
+            credit_card_payments
+            credit_card_payment_value
+            credit_card_usage_rate
+            credit_card_value_share
+            installment_payments
+            installment_payment_rate
+            average_credit_card_installments
+            delivered_payment_value
+            canceled_payment_value
+    }
+
+    view: payment_method_analysis is {
+        group_by:
+            payment_type
+
+        aggregate:
+            total_payments
+            total_payment_value
+            paid_order_count
+            average_payment_value
+            average_payment_per_order
+
+        order_by: total_payment_value desc
+    }
+
+    view: monthly_payment_performance is {
+        group_by:
+            purchase_year
+            purchase_month
+
+        aggregate:
+            total_payments
+            total_payment_value
+            paid_order_count
+            average_payment_per_order
+            credit_card_usage_rate
+            installment_payment_rate
+
+        order_by:
+            purchase_year asc
+            purchase_month asc
+    }
+
+    view: installment_analysis is {
+        where: is_credit_card
+
+        group_by:
+            payment_installment_group
+
+        aggregate:
+            total_payments
+            total_payment_value
+            average_payment_value
+            average_credit_card_installments
+
+        order_by: total_payments desc
+    }
+
+    view: payment_by_customer_state is {
+        group_by:
+            customer_state
+
+        aggregate:
+            total_payments
+            total_payment_value
+            average_payment_per_order
+            credit_card_usage_rate
+            installment_payment_rate
+
+        order_by: total_payment_value desc
+    }
+}
+
+source: reviews is duckdb.table(
+    'https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics/resolve/main/reviews.parquet'
+) extend {
+    primary_key: review_key
+
+    join_one: order_info is orders
+        on order_id = order_info.order_id
+
+    dimension:
+        review_key is concat(
+            review_id, '_', order_id
+        )
+
+        review_sentiment is
+            pick 'Positive' when review_score >= 4
+            pick 'Neutral' when review_score = 3
+            else 'Negative'
+
+        is_positive_review is
+            review_score >= 4
+
+        is_negative_review is
+            review_score <= 2
+
+        has_review_comment is
+            review_comment_message is not null
+
+        review_year is
+            review_creation_date.year
+
+        review_month is
+            review_creation_date.month
+
+        customer_state is
+            order_info.customer.customer_state
+
+        delivery_days is
+            order_info.delivery_days
+
+        delivery_delay_days is
+            order_info.delivery_delay_days
+
+        delivery_performance is
+            order_info.delivery_performance
+
+        is_late_delivery is
+            order_info.is_late_delivery
+        measure:
+        total_reviews is count()
+
+        average_review_score is avg(review_score)
+
+        positive_reviews is count() {
+            where: is_positive_review
+        }
+
+        negative_reviews is count() {
+            where: is_negative_review
+        }
+
+        neutral_reviews is count() {
+            where: review_score = 3
+        }
+
+        positive_review_rate is
+            positive_reviews / total_reviews * 100
+
+        negative_review_rate is
+            negative_reviews / total_reviews * 100
+
+        neutral_review_rate is
+            neutral_reviews / total_reviews * 100
+
+        reviews_with_comments is count() {
+            where: has_review_comment
+        }
+
+        review_comment_rate is
+            reviews_with_comments / total_reviews * 100
+
+        late_delivery_review_score is avg(review_score) {
+            where: delivery_performance = 'Late'
+        }
+
+        on_time_delivery_review_score is avg(review_score) {
+            where: delivery_performance = 'On Time'
+        }
+
+        delivery_review_score_gap is
+            on_time_delivery_review_score -
+            late_delivery_review_score
+        view: review_overview is {
+        aggregate:
+            total_reviews
+            average_review_score
+            positive_reviews
+            negative_reviews
+            neutral_reviews
+            positive_review_rate
+            negative_review_rate
+            neutral_review_rate
+            reviews_with_comments
+            review_comment_rate
+            late_delivery_review_score
+            on_time_delivery_review_score
+            delivery_review_score_gap
+    }
+
+    view: review_score_distribution is {
+        group_by:
+            review_score
+
+        aggregate:
+            total_reviews
+
+        order_by: review_score asc
+    }
+
+    view: monthly_customer_satisfaction is {
+        group_by:
+            review_year
+            review_month
+
+        aggregate:
+            total_reviews
+            average_review_score
+            positive_review_rate
+            negative_review_rate
+            review_comment_rate
+
+        order_by:
+            review_year asc
+            review_month asc
+    }
+
+    view: satisfaction_by_customer_state is {
+        group_by:
+            customer_state
+
+        aggregate:
+            total_reviews
+            average_review_score
+            positive_review_rate
+            negative_review_rate
+
+        order_by: average_review_score asc
+    }
+
+    view: delivery_vs_satisfaction is {
+        group_by:
+            delivery_performance
+
+        aggregate:
+            total_reviews
+            average_review_score
+            positive_reviews
+            negative_reviews
+            positive_review_rate
+            negative_review_rate
+
+        order_by: average_review_score desc
+    }
+}
+
+// Step 8.6 - Remote Data Validation
+
+run: sellers -> {
+    aggregate: row_count is count()
+}
+
+run: customers -> {
+    aggregate: row_count is count()
+}
+
+run: orders -> {
+    aggregate: row_count is count()
+}
+
+run: order_items -> {
+    aggregate: row_count is count()
+}
+
+run: payments -> {
+    aggregate: row_count is count()
+}
+
+run: reviews -> {
+    aggregate: row_count is count()
+}
+
+run: products -> {
+    aggregate: row_count is count()
+}
+
+run: geolocation -> {
+    aggregate: row_count is count()
+}
+
+run: category_translation -> {
+    aggregate: row_count is count()
+}
+
+// Step 8.7 - Remote Joins and KPI Validation
+
+run: order_items -> {
+    aggregate:
+        total_items
+        total_product_value
+        total_freight_value
+        delivered_gmv
+
+        matched_orders is count() {
+            where: order_info.order_id is not null
+        }
+
+        matched_products is count() {
+            where: product.product_id is not null
+        }
+
+        matched_sellers is count() {
+            where: seller.seller_id is not null
+        }
+}
+run: order_items -> monthly_sales_performance
+
+run: payments -> {
+    aggregate:
+        total_payments
+        total_payment_value
+        paid_order_count
+}

@@ -1,0 +1,33 @@
+.DS_Store
+__pycache__/
+.venv/
+.env
+node_modules/
+data/raw/
+
+# Local datasets
+data/raw/
+data/processed/
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+credentials.json
+service-account*.json
+
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Local database files
+*.duckdb
+*.duckdb.wal

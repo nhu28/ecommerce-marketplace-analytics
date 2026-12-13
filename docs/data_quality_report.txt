@@ -1,0 +1,567 @@
+
+Dataset: olist_sellers_dataset.csv
+Shape: (3095, 4)
+
+First 5 rows:
+                          seller_id  ... seller_state
+0  3442f8959a84dea7ee197c632cb2df15  ...           SP
+1  d1b65fc7debc3361ea86b5f14c68d2e2  ...           SP
+2  ce3ad9de960102d0677a81f5d0bb7b2d  ...           RJ
+3  c0f3eea2e14555b6faeea3dd58c1b1c3  ...           SP
+4  51a04a8a6bdcb23deccc82b0b80742cf  ...           SP
+
+[5 rows x 4 columns]
+
+Data types:
+seller_id                   str
+seller_zip_code_prefix    int64
+seller_city                 str
+seller_state                str
+dtype: object
+
+Missing values:
+seller_id                 0
+seller_zip_code_prefix    0
+seller_city               0
+seller_state              0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: product_category_name_translation.csv
+Shape: (71, 2)
+
+First 5 rows:
+    product_category_name product_category_name_english
+0            beleza_saude                 health_beauty
+1  informatica_acessorios         computers_accessories
+2              automotivo                          auto
+3         cama_mesa_banho                bed_bath_table
+4        moveis_decoracao               furniture_decor
+
+Data types:
+product_category_name            str
+product_category_name_english    str
+dtype: object
+
+Missing values:
+product_category_name            0
+product_category_name_english    0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: olist_orders_dataset.csv
+Shape: (99441, 8)
+
+First 5 rows:
+                           order_id  ... order_estimated_delivery_date
+0  e481f51cbdc54678b7cc49136f2d6af7  ...           2017-10-18 00:00:00
+1  53cdb2fc8bc7dce0b6741e2150273451  ...           2018-08-13 00:00:00
+2  47770eb9100c2d0c44946d9cf07ec65d  ...           2018-09-04 00:00:00
+3  949d5b44dbf5de918fe9c16f97b45f8a  ...           2017-12-15 00:00:00
+4  ad21c59c0840e6cb83a9ceb5573f8159  ...           2018-02-26 00:00:00
+
+[5 rows x 8 columns]
+
+Data types:
+order_id                         str
+customer_id                      str
+order_status                     str
+order_purchase_timestamp         str
+order_approved_at                str
+order_delivered_carrier_date     str
+order_delivered_customer_date    str
+order_estimated_delivery_date    str
+dtype: object
+
+Missing values:
+order_id                            0
+customer_id                         0
+order_status                        0
+order_purchase_timestamp            0
+order_approved_at                 160
+order_delivered_carrier_date     1783
+order_delivered_customer_date    2965
+order_estimated_delivery_date       0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: olist_order_items_dataset.csv
+Shape: (112650, 7)
+
+First 5 rows:
+                           order_id  order_item_id  ...   price  freight_value
+0  00010242fe8c5a6d1ba2dd792cb16214              1  ...   58.90          13.29
+1  00018f77f2f0320c557190d7a144bdd3              1  ...  239.90          19.93
+2  000229ec398224ef6ca0657da4fc703e              1  ...  199.00          17.87
+3  00024acbcdf0a6daa1e931b038114c75              1  ...   12.99          12.79
+4  00042b26cf59d7ce69dfabb4e55b4fd9              1  ...  199.90          18.14
+
+[5 rows x 7 columns]
+
+Data types:
+order_id                   str
+order_item_id            int64
+product_id                 str
+seller_id                  str
+shipping_limit_date        str
+price                  float64
+freight_value          float64
+dtype: object
+
+Missing values:
+order_id               0
+order_item_id          0
+product_id             0
+seller_id              0
+shipping_limit_date    0
+price                  0
+freight_value          0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: olist_customers_dataset.csv
+Shape: (99441, 5)
+
+First 5 rows:
+                        customer_id  ... customer_state
+0  06b8999e2fba1a1fbc88172c00ba8bc7  ...             SP
+1  18955e83d337fd6b2def6b18a428ac77  ...             SP
+2  4e7b3e00288586ebd08712fdd0374a03  ...             SP
+3  b2b6027bc5c5109e529d4dc6358b12c3  ...             SP
+4  4f2d8ab171c80ec8364f7c12e35b23ad  ...             SP
+
+[5 rows x 5 columns]
+
+Data types:
+customer_id                   str
+customer_unique_id            str
+customer_zip_code_prefix    int64
+customer_city                 str
+customer_state                str
+dtype: object
+
+Missing values:
+customer_id                 0
+customer_unique_id          0
+customer_zip_code_prefix    0
+customer_city               0
+customer_state              0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: olist_geolocation_dataset.csv
+Shape: (1000163, 5)
+
+First 5 rows:
+   geolocation_zip_code_prefix  ... geolocation_state
+0                         1037  ...                SP
+1                         1046  ...                SP
+2                         1046  ...                SP
+3                         1041  ...                SP
+4                         1035  ...                SP
+
+[5 rows x 5 columns]
+
+Data types:
+geolocation_zip_code_prefix      int64
+geolocation_lat                float64
+geolocation_lng                float64
+geolocation_city                   str
+geolocation_state                  str
+dtype: object
+
+Missing values:
+geolocation_zip_code_prefix    0
+geolocation_lat                0
+geolocation_lng                0
+geolocation_city               0
+geolocation_state              0
+dtype: int64
+
+Duplicate rows:
+261831
+
+Dataset: olist_order_payments_dataset.csv
+Shape: (103886, 5)
+
+First 5 rows:
+                           order_id  ...  payment_value
+0  b81ef226f3fe1789b1e8b2acac839d17  ...          99.33
+1  a9810da82917af2d9aefd1278f1dcfa0  ...          24.39
+2  25e8ea4e93396b6fa0d3dd708e76c1bd  ...          65.71
+3  ba78997921bbcdc1373bb41e913ab953  ...         107.78
+4  42fdf880ba16b47b59251dd489d4441a  ...         128.45
+
+[5 rows x 5 columns]
+
+Data types:
+order_id                    str
+payment_sequential        int64
+payment_type                str
+payment_installments      int64
+payment_value           float64
+dtype: object
+
+Missing values:
+order_id                0
+payment_sequential      0
+payment_type            0
+payment_installments    0
+payment_value           0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: olist_order_reviews_dataset.csv
+Shape: (99224, 7)
+
+First 5 rows:
+                          review_id  ... review_answer_timestamp
+0  7bc2406110b926393aa56f80a40eba40  ...     2018-01-18 21:46:59
+1  80e641a11e56f04c1ad469d5645fdfde  ...     2018-03-11 03:05:13
+2  228ce5500dc1d8e020d8d1322874b6f0  ...     2018-02-18 14:36:24
+3  e64fb393e7b32834bb789ff8bb30750e  ...     2017-04-21 22:02:06
+4  f7c4243c7fe1938f181bec41a392bdeb  ...     2018-03-02 10:26:53
+
+[5 rows x 7 columns]
+
+Data types:
+review_id                    str
+order_id                     str
+review_score               int64
+review_comment_title         str
+review_comment_message       str
+review_creation_date         str
+review_answer_timestamp      str
+dtype: object
+
+Missing values:
+review_id                      0
+order_id                       0
+review_score                   0
+review_comment_title       87656
+review_comment_message     58247
+review_creation_date           0
+review_answer_timestamp        0
+dtype: int64
+
+Duplicate rows:
+0
+
+Dataset: olist_products_dataset.csv
+Shape: (32951, 9)
+
+First 5 rows:
+                         product_id  ...  product_width_cm
+0  1e9e8ef04dbcff4541ed26657ea517e5  ...              14.0
+1  3aa071139cb16b67ca9e5dea641aaa2f  ...              20.0
+2  96bd76ec8810374ed1b65e291975717f  ...              15.0
+3  cef67bcfe19066a932b7673e239eb23d  ...              26.0
+4  9dc1a7de274444849c219cff195d0b71  ...              13.0
+
+[5 rows x 9 columns]
+
+Data types:
+product_id                        str
+product_category_name             str
+product_name_lenght           float64
+product_description_lenght    float64
+product_photos_qty            float64
+product_weight_g              float64
+product_length_cm             float64
+product_height_cm             float64
+product_width_cm              float64
+dtype: object
+
+Missing values:
+product_id                      0
+product_category_name         610
+product_name_lenght           610
+product_description_lenght    610
+product_photos_qty            610
+product_weight_g                2
+product_length_cm               2
+product_height_cm               2
+product_width_cm                2
+dtype: int64
+
+Duplicate rows:
+0
+# DATA QUALITY AND VALIDATION REPORT
+
+**Project:** AI-Powered E-Commerce Marketplace Intelligence Platform
+
+**Dataset:** Olist Brazilian E-Commerce Public Dataset
+
+**Tools:** Python, Pandas, Parquet
+
+## 1. Dataset Overview
+
+The project uses nine relational datasets representing marketplace transactions, customers, sellers, products, payments, customer reviews, and geographic information.
+
+| Dataset | Final Row Count |
+|---|---:|
+| Sellers | 3,095 |
+| Customers | 99,441 |
+| Orders | 99,441 |
+| Order Items | 112,650 |
+| Payments | 103,886 |
+| Reviews | 99,224 |
+| Products | 32,951 |
+| Geolocation | 19,011 |
+| Category Translation | 74 |
+
+## 2. Data Cleaning Summary
+
+The following data preparation procedures were performed:
+
+- Standardized identifiers and categorical text fields.
+- Preserved leading zeros in ZIP code prefixes.
+- Converted timestamp columns into datetime formats.
+- Standardized numerical data types.
+- Identified primary keys and composite primary keys.
+- Validated foreign key relationships.
+- Removed duplicate geographic records.
+- Filtered geographic coordinates using an approximate Brazilian geographic bounding box.
+- Aggregated geographic coordinates by ZIP code prefix using median latitude and longitude.
+- Added missing product category mappings.
+- Preserved meaningful missing values without introducing unsupported replacements.
+- Exported all nine cleaned datasets into Parquet format.
+
+## 3. Final Data Validation Results
+
+### 3.1 Row Count Validation
+
+All nine processed datasets matched their expected row counts.
+
+**Status: PASS**
+
+### 3.2 Primary Key Validation
+
+All nine datasets passed primary key validation, with zero null primary key records and zero duplicate primary keys.
+
+Composite primary keys were used for Order Items, Payments, and Reviews.
+
+**Status: PASS**
+
+### 3.3 Foreign Key Validation
+
+All seven core business relationships passed foreign key validation without missing or unmatched foreign keys.
+
+Two optional geographic relationships contained unmatched ZIP code prefixes:
+
+- Customers: 279 unmatched records.
+- Sellers: 7 unmatched records.
+
+**Status: PASS WITH KNOWN GEOGRAPHIC COVERAGE LIMITATIONS**
+
+### 3.4 Data Type Validation
+
+All datasets were manually reviewed to confirm appropriate analytical data types.
+
+Identifiers and ZIP codes are represented as strings, financial values as numerical fields, and timestamps as datetime fields.
+
+Product name length, description length, and photo quantity remain float64 fields. These could be converted to nullable integers as a future schema optimization.
+
+**Status: ACCEPTABLE**
+
+### 3.5 Missing Value Validation
+
+Six datasets contained no missing values. Missing values remained in Orders, Reviews, and Products.
+
+These values were retained to preserve the original information and avoid unsupported imputation.
+
+**Status: ACCEPTABLE WITH DOCUMENTED LIMITATIONS**
+
+### 3.6 Business Rules Validation
+
+All seven tested business rules passed:
+
+- No negative product prices.
+- No negative freight values.
+- No negative payment values.
+- No review scores outside the range of 1–5.
+- No recorded customer delivery dates before purchase dates.
+- No recorded approval dates before purchase dates.
+- No estimated delivery dates before purchase dates.
+
+**Status: PASS**
+
+### 3.7 Join Cardinality Validation
+
+The observed relationships consist of one one-to-one relationship and eight many-to-one relationships.
+
+The Orders and Customers datasets have a one-to-one relationship through customer_id. Repeat customer analysis must instead use customer_unique_id.
+
+The remaining relationships follow many-to-one structures.
+
+**Status: PASS FOR OBSERVED KEY CARDINALITY**
+
+### 3.8 Financial Reconciliation
+
+Financial reconciliation was performed by aggregating Order Items and Payments at the order level before joining the datasets.
+
+| Metric | Result |
+|---|---:|
+| Orders with item records | 98,666 |
+| Orders with payment records | 99,440 |
+| Matched orders | 98,665 |
+| Orders without payments | 1 |
+| Payments without order items | 775 |
+| Financial discrepancies | 303 |
+| Orders within tolerance | 98,362 |
+| Reconciliation match rate | 99.69% |
+
+A tolerance of BRL 0.01 was applied to matched orders.
+
+| Financial Metric | Value (BRL) |
+|---|---:|
+| Total product value | 13,591,643.70 |
+| Total freight value | 2,251,909.54 |
+| Expected payment value | 15,843,553.24 |
+| Recorded payment value | 16,008,872.12 |
+| Aggregate difference | 165,318.88 |
+
+The aggregate difference includes unmatched financial records as well as discrepancies between matched orders.
+
+**Status: COMPLETED WITH DOCUMENTED EXCEPTIONS**
+
+## 4. Data Limitations and Mitigation Strategies
+
+### L01 – Customer Geographic Coverage
+
+A total of 279 customer records could not be matched to the geographic lookup table. Customer geographic coverage is approximately 99.72%.
+
+Mitigation: Retain all customer records and use left joins for geographic enrichment.
+
+### L02 – Seller Geographic Coverage
+
+Seven seller records could not be matched to the geographic lookup table. Seller geographic coverage is approximately 99.77%.
+
+Mitigation: Preserve seller records without fabricating geographic coordinates.
+
+### L03 – Geographic Precision
+
+Geographic coordinates were aggregated using median latitude and longitude at the ZIP code prefix level. These coordinates represent approximate geographic areas rather than exact customer or seller locations.
+
+Mitigation: Use geographic coordinates for regional analysis rather than precise address-level analysis.
+
+### L04 – Incomplete Order Timestamps
+
+- Order approval timestamp: 160 missing values (0.16%).
+- Carrier delivery date: 1,783 missing values (1.79%).
+- Customer delivery date: 2,965 missing values (2.98%).
+
+Mitigation: Calculate time-based logistics metrics using eligible orders with valid timestamps and clearly defined denominators.
+
+### L05 – Limited Review Text
+
+- Review titles: 87,658 missing values (88.34%).
+- Review messages: 58,274 missing values (58.73%).
+
+All review records contain numerical review scores. However, only 41.27% contain written review messages.
+
+Mitigation: Use numerical scores for satisfaction analysis and acknowledge potential selection bias in text-based sentiment analysis.
+
+### L06 – Incomplete Product Metadata
+
+Product name length, description length, and photo quantity each contain 610 missing values (1.85%).
+
+Mitigation: Retain missing values and use available observations when analyzing product content characteristics.
+
+### L07 – Incomplete Product Dimensions
+
+Product weight, length, height, and width each contain two missing values.
+
+Mitigation: Exclude incomplete observations only from analyses that require the affected physical attributes.
+
+### L08 – Missing Payment Record
+
+One delivered order contains item records but no corresponding payment record.
+
+Mitigation: Preserve the order and avoid imputing unsupported payment values.
+
+### L09 – Missing Order Item Records
+
+A total of 775 orders contain payment records but no corresponding order item records.
+
+The order status distribution is:
+
+- Unavailable: 603
+- Canceled: 164
+- Created: 5
+- Invoiced: 2
+- Shipped: 1
+
+Approximately 98.97% of these records belong to unavailable or canceled orders.
+
+Mitigation: Retain payment records and distinguish payment-based metrics from item-based sales metrics.
+
+### L10 – Order-Level Financial Discrepancies
+
+A total of 303 matched orders contain financial differences exceeding BRL 0.01.
+
+The order status distribution is:
+
+- Delivered: 299
+- Canceled: 2
+- Shipped: 2
+
+The available dataset does not provide sufficient information to determine the exact causes of these discrepancies.
+
+Mitigation: Preserve the original financial values and document reconciliation exceptions.
+
+### L11 – Aggregate Financial Difference
+
+Recorded payments exceed the combined product and freight values by BRL 165,318.88, approximately 1.04% of the expected payment value.
+
+Mitigation: Define product value, freight value, and recorded payment value as separate business metrics.
+
+### L12 – Historical Dataset
+
+The Olist dataset represents historical marketplace transactions rather than a live transactional data source.
+
+Mitigation: Use the dataset for historical business analysis. Future incremental data ingestion capabilities may be demonstrated through simulated historical data batches.
+
+### L13- Final Timestamp Validity Assessment
+
+Following the implementation of timestamp validity dimensions, the semantic model identified:
+
+Approval time: 99,281 valid records and 160 excluded records (99.84% validity).
+
+Processing time: 96,285 valid records and 3,156 excluded records (96.83% validity).
+
+Transit time: 96,452 valid records and 2,989 excluded records (96.99% validity).
+
+Excluded records include missing timestamps and chronological inconsistencies. All 99,441 order records remain in the dataset. Invalid durations are excluded only from their corresponding operational performance metrics.
+
+## 5. Data Modeling Considerations
+
+The relational structure contains multiple transaction-level datasets, including Orders, Order Items, Payments, and Reviews.
+
+Directly joining multiple one-to-many relationships may cause join fanout and duplicate financial or operational measures.
+
+The semantic model should preserve the grain of each dataset, define appropriate join relationships, and use grain-aware aggregation to prevent double counting.
+
+## 6. Final Conclusion
+
+All nine cleaned datasets have completed the planned data quality validation procedures.
+
+The datasets demonstrate valid primary keys, strong referential integrity across core business relationships, appropriate analytical data types, and compliance with the seven tested business rules.
+
+Known geographic, metadata, timestamp, and financial limitations have been documented and mitigation strategies have been proposed.
+
+The datasets are considered suitable for data modeling, semantic modeling, and historical business analytics, subject to the documented limitations and appropriate metric definitions.
+
+**Final Status: VALIDATED AND READY FOR DATA MODELING WITH DOCUMENTED LIMITATIONS.**
