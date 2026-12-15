@@ -9,6 +9,14 @@ This project transforms historical e-commerce transaction data into an accessibl
 
 The platform is designed for business analysts, marketplace managers, and operations teams.
 
+### Why I Built This
+
+As a graduate student in Business Analytics, I wanted to build a project that goes beyond traditional dashboards and demonstrates how data engineering, business intelligence, and artificial intelligence can work together to solve real business problems.
+
+I am particularly interested in e-commerce analytics because online marketplaces generate large amounts of data, but transforming that data into actionable business insights can be challenging.
+
+I built this platform to help business analysts, marketplace managers, and operations teams explore complex business data through natural language without requiring advanced programming or SQL skills.
+
 ## 2. Business Objectives
 
 - Monitor marketplace sales performance and Gross Merchandise Value (GMV).
@@ -39,7 +47,16 @@ The data contains historical marketplace transactions from 2016 to 2018.
 | Sellers | 3,095 |
 | Processed Geolocation | 19,011 |
 | Category Translation | 74 |
+### Data Source, Attribution, and License
 
+The original dataset was provided by Olist through the Brazilian E-Commerce Public Dataset on Kaggle.
+
+- [Original Olist Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+- [Processed Parquet Dataset on Hugging Face](https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics)
+
+The processed dataset is published under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International license (CC BY-NC-SA 4.0).
+
+This project is intended for educational, research, and non-commercial portfolio purposes. Credit for the original dataset belongs to Olist.
 ## 4. System Architecture
 
 ```mermaid
@@ -47,14 +64,19 @@ flowchart TD
     A[Olist Raw CSV Data] --> B[Python and Pandas]
     B --> C[Data Cleaning and Validation]
     C --> D[Processed Parquet Data]
-    D --> E[DuckDB]
+    D --> HF[Hugging Face Dataset]
+    HF --> E[DuckDB]
     E --> F[Malloy Semantic Model]
     F --> G[Malloyyo Server]
     G --> H[MCP Connector]
     H --> I[Claude AI]
     I --> J[Business Insights and Visualizations]
+
     K[Google Cloud Run] -. Hosts .-> G
     L[GitHub Repository] -. Publishes Model .-> G
+    M[Neon PostgreSQL] -. Server Metadata .-> G
+    N[Google OAuth] -. Authentication .-> G
+    O[Google Secret Manager] -. Secure Credentials .-> G
 ```
 
 ## 5. Technology Stack
@@ -75,6 +97,8 @@ flowchart TD
 | GitHub | Version control and model publishing |
 | MCP | AI-to-data connectivity |
 | Claude AI | Conversational business analytics |
+| Hugging Face | Hosting processed Parquet datasets |
+| Google Secret Manager | Secure storage of authentication and database credentials |
 
 ## 6. Data Cleaning and Validation
 
@@ -96,6 +120,40 @@ Data quality issues are documented rather than silently removed or replaced with
 
 Detailed documentation:
 [Data Quality Report](docs/data_quality_report.txt)
+
+### Technical Challenges and Solutions
+
+#### 1. Maintaining Data Integrity
+
+The Olist dataset contains nine related tables with different levels of granularity. Incorrect joins could introduce duplicate records and inaccurate business metrics.
+
+I validated primary keys, foreign keys, composite keys, and relationship cardinalities before developing the semantic model.
+
+#### 2. Handling Incomplete Geographic Coverage
+
+Geographic validation identified 279 customer records and seven seller records without matching geographic information.
+
+The geographic coverage rates were approximately 99.72% for customers and 99.77% for sellers.
+
+Instead of removing these records or fabricating coordinates, I preserved them using left joins and documented the geographic coverage limitation.
+
+#### 3. Preventing Financial Double Counting
+
+An order can contain multiple order items and multiple payment transactions. Joining these tables directly could inflate financial totals.
+
+I aggregated order items and payments independently at the order level before performing financial reconciliation.
+
+#### 4. Standardizing Business Metrics
+
+Different analytical queries may produce inconsistent results if business metrics are defined independently.
+
+I centralized KPI definitions within the Malloy semantic model to maintain consistent business logic across natural language queries.
+
+#### 5. Securing Cloud Deployment
+
+Authentication credentials and database connection information must not be exposed in public repositories.
+
+Google Secret Manager was used to store sensitive deployment credentials separately from the project source code.
 
 ## 7. Data Modeling
 
@@ -213,25 +271,117 @@ https://github.com/nhu28/ecommerce-marketplace-analytics
 
 Access is subject to authentication and configured user permissions.
 
-## 12. How to Use the Platform
+## 12. Run It Yourself
 
-1. Open Claude.
-2. Navigate to Plugins or Connectors.
-3. Select Add custom connector.
-4. Enter the MCP connector URL.
-5. Complete the authentication process.
-6. Enable the Ecommerce Marketplace Analytics connector.
-7. Ask a business question in natural language.
+### Connect Through Claude
 
-### Example Questions
+The easiest way to explore this project is through Claude. No programming experience, software installation, or local data setup is required.
 
-- What is the total number of orders and the delivery rate?
-- Which product categories generate the highest delivered GMV?
-- How are delivery delays associated with customer satisfaction?
-- Which sellers contribute the most to marketplace GMV?
-- What are the most commonly used payment methods?
+The connector has been successfully tested using a free Claude account. No paid subscription was required for the tested workflow.
 
-The platform retrieves information through the Malloy semantic model and presents analytical results through Claude.
+#### Step 1: Access Claude
+
+1. Visit [Claude](https://claude.ai/).
+2. Create a free account or sign in to your existing account.
+3. Click your profile icon in the bottom-left corner.
+4. Open **Settings**.
+
+#### Step 2: Add the Custom Connector
+
+1. Select **Plugins** from the Settings menu.
+2. Select the **Connectors** tab.
+3. Click **Find and add more plugins**.
+4. Select **Add custom connector**.
+5. Enter the following information:
+
+   **Connector Name:**
+
+   ```
+   E-Commerce Marketplace Analytics
+   ```
+
+   **MCP Server URL:**
+
+   ```
+   https://malloyyo-server-148400047418.us-west1.run.app/mcp
+   ```
+
+6. Click **Add**.
+
+#### Step 3: Authenticate and Enable the Connector
+
+1. Complete the authentication process using your Google account when prompted.
+2. Return to Claude after authentication.
+3. Start a new conversation.
+4. Open the tools or connectors menu.
+5. Make sure the **E-Commerce Marketplace Analytics** connector is enabled.
+
+#### Step 4: Ask a Business Question
+
+Enter a business question in plain English.
+
+For example:
+
+> Which five Brazilian states generate the highest sales revenue? Create a visualization and explain the geographic distribution of sales.
+
+Claude will identify the appropriate data source, generate a Malloy query, and request access to the connected semantic model.
+
+#### Step 5: Authorize the Query
+
+When Claude displays a permission request to use **Query a Malloy model** from **E-Commerce Marketplace Analytics**, select one of the following options:
+
+- **Allow once:** Authorize the current query only.
+- **Always allow:** Authorize future requests from this tool without repeated approval.
+
+If Claude asks whether to switch to Auto mode, you can select **Stay in Manual** to retain control over tool permissions.
+
+#### Step 6: Explore the Results
+
+Claude executes the query through the MCP connector and presents the analytical results.
+
+Depending on the question, the response may include:
+
+- Business metrics and numerical results
+- Tables and rankings
+- Interactive charts and visualizations
+- Trend analysis
+- Business insights and explanations
+
+Look for **Used E-Commerce Marketplace Analytics** in the response to confirm that Claude has used the project's connector.
+
+### Example Business Questions
+
+| Business Area | Example Question |
+|---|---|
+| Sales Performance | Which five product categories generate the most revenue? |
+| Geographic Analysis | Which five Brazilian states generate the highest sales revenue? |
+| Customer Satisfaction | How do customer review scores differ between on-time and late deliveries? |
+| Seller Performance | Which sellers generate the most revenue? |
+| Sales Trends | Show monthly sales revenue in 2017 using a line chart. |
+| Payment Analysis | What are the most popular payment methods? |
+| Delivery Performance | Which customer states experience the longest delivery delays? |
+
+Claude queries the Malloy semantic model directly, allowing users to explore business metrics and generate visualizations without writing SQL.
+
+### Explore the Model Locally
+
+For developers and technical users who want to explore the underlying semantic model:
+
+1. Clone the [GitHub repository](https://github.com/nhu28/ecommerce-marketplace-analytics).
+2. Install [Visual Studio Code](https://code.visualstudio.com/).
+3. Install the Malloy extension for VS Code.
+4. Open the `.malloy` model files.
+5. Explore the defined dimensions, measures, and table relationships.
+6. Configure the data paths if necessary and execute analytical queries using DuckDB.
+
+The processed Parquet datasets are publicly available on [Hugging Face](https://huggingface.co/datasets/rachelvo/olist-ecommerce-analytics).
+
+### Important Notes
+
+- The MCP endpoint is not a standalone website. It must be added as a custom connector in Claude.
+- Users connecting through Claude do not need to download the datasets or rebuild the data cleaning pipeline.
+- The connector relies on the deployed malloyyo server running on Google Cloud Run.
+- Claude's interface and connector availability may vary depending on the account and application version.
 
 ## 13. Repository Structure
 
@@ -289,4 +439,4 @@ Raw and processed datasets may be excluded from version control. Authentication 
 Master of Science in Business Analytics  
 Gonzaga University
 
-This project was developed as a graduate business analytics final project and a professional portfolio demonstrating data engineering, semantic modeling, cloud deployment, business intelligence, and AI integration.
+This project was developed as a graduate business analytics final project demonstrating data engineering, semantic modeling, cloud deployment, business intelligence, and AI integration.
